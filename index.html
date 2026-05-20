@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invictus — Performance Identity Assessment</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400;1,700&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black:   #0A0A0A;
+  --deep:    #111111;
+  --surface: #181818;
+  --border:  #2A2A2A;
+  --muted:   #3A3A3A;
+  --dim:     #666666;
+  --mid:     #999999;
+  --light:   #CCCCCC;
+  --white:   #F2EFE8;
+  --signal:  #C8F04A;
+  --signal2: #A8D030;
+  --danger:  #E05040;
+  --amber:   #E8A838;
+  --radius:  12px;
+  --mono: 'DM Mono', monospace;
+  --serif: 'Playfair Display', serif;
+  --sans: 'Outfit', sans-serif;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* Grain overlay */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none; z-index:0; opacity:.5;
+}
+
+.shell {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── WORDMARK ─────────────────────────────────────────────────────── */
+.wordmark {
+  padding: 32px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wordmark-text {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.wordmark-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+  flex-shrink: 0;
+}
+
+/* ── OPENING SCREEN ───────────────────────────────────────────────── */
+.opening {
+  padding: 80px 0 60px;
+  min-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.opening-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--signal);
+  text-transform: uppercase;
+  margin-bottom: 32px;
+}
+.opening-headline {
+  font-family: var(--serif);
+  font-size: clamp(42px, 8vw, 72px);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--white);
+  margin-bottom: 28px;
+}
+.opening-headline em {
+  font-style: italic;
+  color: var(--signal);
+}
+.opening-body {
+  font-size: 16px;
+  color: var(--mid);
+  line-height: 1.8;
+  max-width: 480px;
+  margin-bottom: 48px;
+}
+.opening-body strong { color: var(--light); font-weight: 500; }
+.btn-begin {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--signal);
+  color: var(--black);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 18px 36px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+.btn-begin:hover { background: var(--signal2); transform: translateY(-2px); }
+.btn-begin svg { transition: transform .2s; }
+.btn-begin:hover svg { transform: translateX(4px); }
+.opening-meta {
+  margin-top: 20px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 1px;
+}
+
+/* Decorative line */
+.deco-line {
+  width: 1px;
+  height: 80px;
+  background: linear-gradient(to bottom, transparent, var(--border), transparent);
+  margin: 40px 0;
+}
+
+/* ── PROGRESS ─────────────────────────────────────────────────────── */
+.progress-bar-wrap {
+  display: none;
+  padding: 32px 0 0;
+  position: sticky;
+  top: 0;
+  background: var(--black);
+  z-index: 10;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.progress-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.progress-pct {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--signal);
+}
+.progress-track {
+  height: 1px;
+  background: var(--border);
+  position: relative;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--signal);
+  transition: width .5s cubic-bezier(.4,0,.2,1);
+  width: 0%;
+  position: relative;
+}
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  right: -1px; top: -3px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+/* ── SECTION HEADER ───────────────────────────────────────────────── */
+.section-header {
+  padding: 20px 0 32px;
+  animation: fadeUp .5s ease forwards;
+}
+.section-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--signal);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.section-title {
+  font-family: var(--serif);
+  font-size: clamp(22px, 4vw, 30px);
+  font-weight: 700;
+  color: var(--white);
+  line-height: 1.25;
+}
+
+/* ── QUESTION CARD ────────────────────────────────────────────────── */
+.q-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 36px;
+  margin-bottom: 24px;
+  animation: fadeUp .4s ease forwards;
+  position: relative;
+  overflow: hidden;
+}
+.q-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--signal);
+  opacity: 0;
+  transition: opacity .3s;
+}
+.q-card.answered::before { opacity: 1; }
+.q-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.q-num-tag {
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+.q-num-tag.male   { background: rgba(74,144,217,.15); color: #6AABE8; }
+.q-num-tag.female { background: rgba(192,96,160,.15); color: #D080C0; }
+.q-num-tag.neuro  { background: rgba(200,240,74,.08); color: var(--signal); }
+.q-text {
+  font-family: var(--serif);
+  font-size: clamp(18px, 3vw, 23px);
+  font-weight: 700;
+  color: var(--white);
+  line-height: 1.4;
+  margin-bottom: 28px;
+}
+
+/* Options */
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .18s ease;
+  background: var(--deep);
+  position: relative;
+}
+.option:hover {
+  border-color: var(--muted);
+  background: var(--surface);
+}
+.option.selected {
+  border-color: var(--signal);
+  background: rgba(200,240,74,.06);
+}
+.option-indicator {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  flex-shrink: 0;
+  transition: all .18s;
+  display: flex; align-items: center; justify-content: center;
+}
+.option.selected .option-indicator {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+.option.selected .option-indicator::after {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--black);
+}
+.option-text {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--light);
+  line-height: 1.4;
+  flex: 1;
+}
+.option.selected .option-text { color: var(--white); font-weight: 500; }
+
+/* Slider */
+.slider-wrap { padding: 8px 0; }
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.slider-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 1px;
+}
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--border);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--signal);
+  cursor: pointer;
+  transition: transform .15s;
+  border: 3px solid var(--black);
+  box-shadow: 0 0 0 1px var(--signal);
+}
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+.slider-value {
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--signal);
+  margin-top: 16px;
+  line-height: 1;
+}
+.slider-value span { font-family: var(--mono); font-size: 14px; color: var(--dim); }
+
+/* ── MICROCOPY INTERJECTION ───────────────────────────────────────── */
+.interjection {
+  border-left: 2px solid var(--signal);
+  padding: 20px 24px;
+  margin: 8px 0 24px;
+  background: rgba(200,240,74,.04);
+  border-radius: 0 8px 8px 0;
+  animation: fadeUp .4s ease forwards;
+}
+.interjection p {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--mid);
+  line-height: 1.7;
+}
+.interjection p strong { color: var(--light); font-style: normal; }
+
+/* Dynamic insight */
+.dynamic-insight {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--signal);
+  letter-spacing: 1px;
+  padding: 12px 0 0;
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+.dynamic-insight.visible { opacity: 1; }
+
+/* ── NAV ──────────────────────────────────────────────────────────── */
+.nav-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+.btn-back {
+  padding: 14px 24px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--dim);
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-back:hover { border-color: var(--muted); color: var(--light); }
+.btn-next {
+  flex: 1;
+  padding: 16px 28px;
+  border: none;
+  border-radius: 6px;
+  background: var(--signal);
+  color: var(--black);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+  opacity: .3;
+  pointer-events: none;
+}
+.btn-next.active { opacity: 1; pointer-events: auto; }
+.btn-next.active:hover { background: var(--signal2); transform: translateY(-1px); }
+
+/* ── RESULT SCREEN ────────────────────────────────────────────────── */
+.result-screen { animation: fadeUp .6s ease forwards; }
+
+.result-opening {
+  padding: 60px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.result-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--signal);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.result-identity {
+  font-family: var(--serif);
+  font-size: clamp(36px, 7vw, 60px);
+  font-weight: 900;
+  color: var(--white);
+  line-height: 1.05;
+  margin-bottom: 8px;
+}
+.result-identity em { font-style: italic; color: var(--signal); }
+.result-pattern {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-bottom: 28px;
+}
+.result-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 14px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.result-secondary strong { color: var(--amber); font-weight: 500; }
+
+/* Blocks */
+.result-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  margin-bottom: 20px;
+}
+.result-block-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--signal);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.result-block p {
+  font-size: 15px;
+  color: var(--mid);
+  line-height: 1.8;
+}
+.result-block p strong { color: var(--white); font-weight: 500; }
+
+.trait-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+.trait-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--light);
+  line-height: 1.4;
+}
+.trait-item::before {
+  content: '';
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--signal);
+  flex-shrink: 0;
+}
+.trait-item.blind::before { background: var(--danger); }
+
+/* Score bar */
+.score-bars { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+.score-bar-row { display: flex; align-items: center; gap: 14px; }
+.score-bar-label { font-size: 13px; color: var(--mid); min-width: 180px; }
+.score-bar-track { flex: 1; height: 2px; background: var(--border); border-radius: 2px; overflow: visible; position: relative; }
+.score-bar-fill { height: 100%; border-radius: 2px; transition: width 1.2s cubic-bezier(.4,0,.2,1); position: relative; }
+.score-bar-fill::after { content: ''; position: absolute; right: -3px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
+.score-bar-val { font-family: var(--mono); font-size: 11px; color: var(--dim); min-width: 30px; text-align: right; }
+
+/* Next phase list */
+.next-list { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.next-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--light);
+  line-height: 1.5;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.next-item-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--signal);
+  flex-shrink: 0;
+  margin-top: 2px;
+  letter-spacing: 1px;
+}
+
+/* ── WAITLIST ─────────────────────────────────────────────────────── */
+.waitlist-block {
+  background: var(--deep);
+  border: 1px solid var(--signal);
+  border-radius: var(--radius);
+  padding: 40px 36px;
+  margin-top: 32px;
+  position: relative;
+  overflow: hidden;
+}
+.waitlist-block::before {
+  content: '';
+  position: absolute;
+  top: -80px; right: -80px;
+  width: 280px; height: 280px;
+  background: radial-gradient(circle, rgba(200,240,74,.08), transparent 70%);
+  pointer-events: none;
+}
+.waitlist-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--signal);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.waitlist-title {
+  font-family: var(--serif);
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 10px;
+  line-height: 1.2;
+}
+.waitlist-sub {
+  font-size: 14px;
+  color: var(--mid);
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+
+/* Focus question */
+.focus-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.focus-chip {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--dim);
+  cursor: pointer;
+  transition: all .18s;
+  background: var(--surface);
+  text-transform: uppercase;
+}
+.focus-chip:hover { border-color: var(--muted); color: var(--light); }
+.focus-chip.selected { border-color: var(--signal); color: var(--signal); background: rgba(200,240,74,.06); }
+
+/* Form */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.form-field { display: flex; flex-direction: column; gap: 6px; }
+.form-field.full { grid-column: 1 / -1; }
+.form-label { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; }
+.form-input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 16px;
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--white);
+  outline: none;
+  transition: border-color .2s;
+}
+.form-input::placeholder { color: var(--muted); }
+.form-input:focus { border-color: var(--signal); }
+
+.btn-waitlist {
+  width: 100%;
+  padding: 18px;
+  background: var(--signal);
+  color: var(--black);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all .2s;
+  margin-top: 8px;
+}
+.btn-waitlist:hover { background: var(--signal2); transform: translateY(-1px); }
+
+.waitlist-success {
+  text-align: center;
+  padding: 20px 0;
+  display: none;
+}
+.waitlist-success .check {
+  font-size: 40px;
+  margin-bottom: 16px;
+}
+.waitlist-success h3 {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 8px;
+}
+.waitlist-success p { font-size: 14px; color: var(--mid); line-height: 1.7; }
+
+/* ── GENDER SELECT ────────────────────────────────────────────────── */
+.gender-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gender-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px 20px;
+  cursor: pointer;
+  text-align: center;
+  background: var(--deep);
+  transition: all .2s;
+}
+.gender-card:hover { border-color: var(--muted); }
+.gender-card.selected { border-color: var(--signal); background: rgba(200,240,74,.05); }
+.gender-icon { font-size: 36px; margin-bottom: 10px; }
+.gender-name { font-family: var(--mono); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--light); display: block; margin-bottom: 4px; }
+.gender-desc { font-size: 12px; color: var(--dim); line-height: 1.4; }
+
+/* ── ANIMATIONS ───────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+@keyframes scanline {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+/* Screen toggle */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* Calibration options — multi-select pill style */
+.pill-options { display: flex; flex-direction: column; gap: 8px; }
+.pill-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .18s;
+  background: var(--deep);
+}
+.pill-option:hover { border-color: var(--muted); }
+.pill-option.selected { border-color: var(--signal); background: rgba(200,240,74,.05); }
+.pill-option .pill-check {
+  width: 16px; height: 16px;
+  border-radius: 3px;
+  border: 1px solid var(--muted);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .18s;
+  font-size: 10px;
+}
+.pill-option.selected .pill-check {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--black);
+}
+.pill-option .pill-text { font-size: 14px; color: var(--light); flex: 1; }
+
+@media(max-width:520px){
+  .shell { padding: 0 16px 60px; }
+  .q-card { padding: 24px 20px; }
+  .trait-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .score-bar-label { min-width: 130px; font-size: 12px; }
+  .result-block { padding: 24px 20px; }
+  .waitlist-block { padding: 28px 20px; }
+  .gender-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="wordmark">
+    <div class="wordmark-dot"></div>
+    <span class="wordmark-text">Invictus Performance</span>
+  </div>
+
+  <!-- ── OPENING SCREEN ─────────────────────────────────────────── -->
+  <div id="screenOpen" class="screen active">
+    <div class="opening">
+      <div class="opening-eyebrow">Performance Identity Assessment</div>
+      <h1 class="opening-headline">
+        Your body leaves<br>
+        <em>patterns</em> before it<br>
+        leaves symptoms.
+      </h1>
+      <p class="opening-body">
+        Most people wait until something breaks before paying attention.<br><br>
+        But long before burnout, weight gain, poor recovery, or inconsistent performance — <strong>your physiology starts adapting quietly.</strong><br><br>
+        This assessment identifies the patterns your body may already be operating under.
+      </p>
+      <button class="btn-begin" onclick="showScreen('screenGender')">
+        Begin Assessment
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="opening-meta">Takes 7–9 minutes · 26 questions</div>
+    </div>
+  </div>
+
+  <!-- ── GENDER SCREEN ──────────────────────────────────────────── -->
+  <div id="screenGender" class="screen">
+    <div style="padding:60px 0 40px;">
+      <div class="opening-eyebrow">Calibration</div>
+      <div class="q-text" style="font-family:var(--serif);font-size:clamp(22px,4vw,30px);font-weight:700;color:var(--white);margin-bottom:8px;">Select your biological sex</div>
+      <p style="font-size:14px;color:var(--dim);margin-bottom:32px;line-height:1.6;">This personalises questions around hormonal health, recovery patterns, and physiological risk factors specific to your biology.</p>
+      <div class="gender-row" style="margin-bottom:32px;">
+        <div class="gender-card" id="gcMale" onclick="selectGender('male')">
+          <div class="gender-icon">♂</div>
+          <span class="gender-name">Male</span>
+          <div class="gender-desc">Testosterone, muscle metabolism & nervous system load</div>
+        </div>
+        <div class="gender-card" id="gcFemale" onclick="selectGender('female')">
+          <div class="gender-icon">♀</div>
+          <span class="gender-name">Female</span>
+          <div class="gender-desc">Hormonal health, cycle patterns & bone density</div>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-back" onclick="showScreen('screenOpen')">← Back</button>
+        <button class="btn-next active" id="btnGenderNext" onclick="showScreen('screenCalibration')" style="opacity:.3;pointer-events:none;">Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CALIBRATION SCREEN ─────────────────────────────────────── -->
+  <div id="screenCalibration" class="screen">
+    <div style="padding:60px 0 20px;">
+      <div class="opening-eyebrow">Before We Begin</div>
+      <div class="q-text" style="font-family:var(--serif);font-size:clamp(20px,3.5vw,27px);font-weight:700;color:var(--white);margin-bottom:28px;">What best describes you right now?</div>
+      <div class="pill-options" id="calibrationOptions"></div>
+      <div class="nav-row" style="margin-top:28px;">
+        <button class="btn-back" onclick="showScreen('screenGender')">← Back</button>
+        <button class="btn-next" id="btnCalibNext" onclick="startAssessment()">Start Assessment →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── QUIZ SCREEN ────────────────────────────────────────────── -->
+  <div id="screenQuiz" class="screen">
+    <div class="progress-bar-wrap" id="progressBar">
+      <div class="progress-meta">
+        <span class="progress-label" id="progressLabel">Section 1 — How You Feel Lately</span>
+        <span class="progress-pct" id="progressPct">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div id="quizBody"></div>
+  </div>
+
+  <!-- ── RESULT SCREEN ──────────────────────────────────────────── -->
+  <div id="screenResult" class="screen">
+    <div class="result-screen" id="resultBody"></div>
+  </div>
+
+</div><!-- /shell -->
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+
+const calibrationOptions = [
+  "I want more energy and consistency",
+  "I train regularly but don't recover well",
+  "I feel disconnected from my body lately",
+  "I want to improve body composition",
+  "I function well externally but feel exhausted internally",
+  "I'm trying to regain control of my health",
+  "I want to optimise performance",
+  "I don't know what's wrong, but something feels off",
+];
+
+// Scoring dimensions
+const DIM = {
+  NSO: 'Nervous System Overload',
+  RD:  'Recovery Debt',
+  BSI: 'Blood Sugar Instability',
+  LI:  'Lifestyle Inconsistency',
+  PS:  'Physiological Stress',
+  IAG: 'Information-Action Gap',
+};
+
+// Questions: { text, type:'options'|'slider'|'multi', options[], weights:{dim:pts}, tag, section, interjection? }
+const buildQuestions = (gender) => {
+  const isFemale = gender === 'female';
+  const qs = [
+    // ── SECTION 1: HOW YOU FEEL LATELY ──────────────────────────
+    {
+      section: "Section 1 — How You Feel Lately",
+      text: "When during the day do you feel most unlike yourself?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Early morning",         w:{ NSO:1, RD:2 } },
+        { label:"Mid-morning",           w:{ BSI:1 } },
+        { label:"Afternoon",             w:{ BSI:2, NSO:1 } },
+        { label:"Evening",               w:{ NSO:2 } },
+        { label:"Late at night",         w:{ NSO:2, RD:1 } },
+        { label:"It constantly fluctuates", w:{ LI:2, BSI:1 } },
+      ]
+    },
+    {
+      text: "What feels harder than it should right now?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Waking up refreshed",       w:{ RD:2, NSO:1 } },
+        { label:"Staying mentally sharp",    w:{ NSO:2, PS:1 } },
+        { label:"Controlling cravings",      w:{ BSI:2 } },
+        { label:"Recovering from stress",    w:{ NSO:2, RD:1 } },
+        { label:"Losing body fat",           w:{ BSI:1, PS:2 } },
+        { label:"Building momentum",         w:{ IAG:2, LI:1 } },
+        { label:"Staying consistent",        w:{ LI:2, IAG:1 } },
+        { label:"Falling asleep properly",   w:{ NSO:2, RD:1 } },
+      ]
+    },
+    {
+      text: "How often do you feel physically tired but mentally unable to slow down?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Rarely",       w:{} },
+        { label:"Sometimes",    w:{ NSO:1 } },
+        { label:"Frequently",   w:{ NSO:2, RD:1 } },
+        { label:"Almost daily", w:{ NSO:3, RD:2 } },
+      ]
+    },
+    {
+      text: "What do you rely on most to keep going?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Caffeine",              w:{ BSI:2, NSO:1 } },
+        { label:"Momentum",              w:{ NSO:1 } },
+        { label:"Stress / adrenaline",   w:{ NSO:3 } },
+        { label:"Discipline",            w:{ IAG:1 } },
+        { label:"Sugar / snacking",      w:{ BSI:3 } },
+        { label:"I genuinely feel stable", w:{} },
+      ],
+      interjection: "High-functioning individuals often normalise patterns their body has been compensating for."
+    },
+    // ── SECTION 2: YOUR DAILY REALITY ───────────────────────────
+    {
+      section: "Section 2 — Your Daily Reality",
+      text: "How do your meals usually happen on busy days?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Structured and intentional",          w:{} },
+        { label:"Delayed because of work",             w:{ BSI:2, LI:1 } },
+        { label:"Small snacks throughout the day",     w:{ BSI:1 } },
+        { label:"I forget to eat then overeat later",  w:{ BSI:3, LI:2 } },
+        { label:"Completely unpredictable",            w:{ LI:3, BSI:2 } },
+      ]
+    },
+    {
+      text: "How often do you feel 'heavy' or sluggish after eating?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Rarely",              w:{} },
+        { label:"Sometimes",           w:{ PS:1, BSI:1 } },
+        { label:"Frequently",          w:{ PS:2, BSI:2 } },
+        { label:"Depends on the meal", w:{ BSI:1 } },
+      ]
+    },
+    {
+      text: "What best describes your hunger patterns?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Stable and predictable",           w:{} },
+        { label:"I barely notice hunger",           w:{ NSO:1 } },
+        { label:"I get sudden intense cravings",    w:{ BSI:3 } },
+        { label:"I overeat late at night",          w:{ BSI:2, LI:1 } },
+        { label:"My appetite fluctuates constantly",w:{ BSI:2, LI:2 } },
+      ]
+    },
+    {
+      text: "How do weekends usually feel for you?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Recharged",            w:{} },
+        { label:"Catch-up mode",        w:{ RD:2, LI:1 } },
+        { label:"Recovery mode",        w:{ RD:2 } },
+        { label:"Socially draining",    w:{ NSO:1, RD:1 } },
+        { label:"Physically exhausting",w:{ RD:2, PS:1 } },
+      ]
+    },
+    {
+      text: "What usually happens when stress increases?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Sleep quality drops",                  w:{ NSO:2, RD:1 } },
+        { label:"Nutrition becomes inconsistent",       w:{ LI:2, BSI:1 } },
+        { label:"Training stops",                       w:{ LI:2 } },
+        { label:"Cravings increase",                    w:{ BSI:2 } },
+        { label:"Everything becomes harder to manage",  w:{ NSO:2, LI:2 } },
+      ],
+      interjection: "Your fueling patterns may currently be reactive rather than intentional."
+    },
+    // ── SECTION 3: HIDDEN SIGNALS ────────────────────────────────
+    {
+      section: "Section 3 — Hidden Signals",
+      text: "Do you feel mentally slower after certain meals?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Never",       w:{} },
+        { label:"Occasionally",w:{ BSI:1, PS:1 } },
+        { label:"Frequently",  w:{ BSI:2, PS:2 } },
+        { label:"Almost every day", w:{ BSI:3, PS:2 } },
+      ]
+    },
+    {
+      text: "How often do you wake up feeling truly recovered?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Almost always",          w:{} },
+        { label:"Sometimes",              w:{ RD:1 } },
+        { label:"Rarely",                 w:{ RD:2, NSO:1 } },
+        { label:"I honestly can't remember", w:{ RD:3, NSO:1 } },
+      ]
+    },
+    {
+      text: "What best describes your energy across the day?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Stable throughout the day",       w:{} },
+        { label:"Peaks and crashes",               w:{ BSI:2, NSO:1 } },
+        { label:"Good mornings, bad afternoons",   w:{ BSI:2 } },
+        { label:"Exhausted mornings, wired nights",w:{ NSO:3, RD:2 } },
+        { label:"Completely inconsistent",         w:{ LI:2, BSI:2 } },
+      ]
+    },
+    {
+      text: "How often do you feel bloated, puffy, inflamed, or swollen?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Rarely",                   w:{} },
+        { label:"Occasionally",             w:{ PS:1 } },
+        { label:"Frequently",               w:{ PS:2 } },
+        { label:"It feels normal to me now",w:{ PS:3 } },
+      ]
+    },
+    {
+      text: "How does your brain usually feel under pressure?",
+      type: "options", tag: "neuro",
+      options: [
+        { label:"Calm and clear",    w:{} },
+        { label:"Functional but fatigued", w:{ NSO:1, RD:1 } },
+        { label:"Foggy",             w:{ PS:2, BSI:1 } },
+        { label:"Reactive",          w:{ NSO:2 } },
+        { label:"Overstimulated",    w:{ NSO:3 } },
+      ]
+    },
+    {
+      text: "How often do you feel like your body is working against you?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Rarely",     w:{} },
+        { label:"Sometimes",  w:{ PS:1, IAG:1 } },
+        { label:"Frequently", w:{ PS:2, IAG:1 } },
+        { label:"Constantly", w:{ PS:3, IAG:2 } },
+      ],
+      interjection: "Your body adapts to survival remarkably well. That doesn't always mean it's functioning optimally."
+    },
+    // ── SECTION 4: RECOVERY & STRESS ────────────────────────────
+    {
+      section: "Section 4 — Recovery & Stress",
+      text: "What disappears first when life gets busy?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Sleep",             w:{ RD:2, NSO:1 } },
+        { label:"Training",          w:{ LI:2 } },
+        { label:"Meal quality",      w:{ BSI:2, LI:1 } },
+        { label:"Hydration",         w:{ PS:1, LI:1 } },
+        { label:"Downtime",          w:{ NSO:2 } },
+        { label:"Social connection", w:{ NSO:1 } },
+      ]
+    },
+    {
+      text: "How difficult is it for you to fully switch off?",
+      type: "slider", tag: "shared",
+      sliderLeft: "Very easy",
+      sliderRight: "Impossible",
+      weights: (v) => ({ NSO: Math.round(v * 0.35), RD: Math.round(v * 0.15) }),
+    },
+    {
+      text: "What best describes your sleep?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Deep and restorative",              w:{} },
+        { label:"Enough hours but not refreshing",   w:{ RD:2 } },
+        { label:"Light and interrupted",             w:{ RD:2, NSO:1 } },
+        { label:"Difficult to fall asleep",          w:{ NSO:2 } },
+        { label:"I wake up tired regardless",        w:{ RD:3, NSO:1 } },
+      ]
+    },
+    {
+      text: "How often do you feel guilty resting?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Never",        w:{} },
+        { label:"Occasionally", w:{ NSO:1, IAG:1 } },
+        { label:"Frequently",   w:{ NSO:2, IAG:1 } },
+        { label:"Almost always",w:{ NSO:3, IAG:2 } },
+      ]
+    },
+    {
+      text: "How connected do you feel to your body's signals?",
+      type: "slider", tag: "shared",
+      sliderLeft: "Completely disconnected",
+      sliderRight: "Deeply in tune",
+      weights: (v) => ({ IAG: Math.round((10 - v) * 0.4) }),
+    },
+    // ── SECTION 5: OPERATING STYLE ───────────────────────────────
+    {
+      section: "Section 5 — Operating Style",
+      text: "Which statement feels most like you?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"I push through exhaustion better than most.",         w:{ NSO:3 } },
+        { label:"I restart routines constantly.",                      w:{ LI:3 } },
+        { label:"I know what to do, but consistency is difficult.",    w:{ IAG:3 } },
+        { label:"I perform well externally but feel depleted internally.", w:{ NSO:2, RD:2 } },
+        { label:"I've normalised feeling tired.",                      w:{ RD:3, PS:1 } },
+        { label:"I overthink health but under-execute.",               w:{ IAG:3 } },
+      ]
+    },
+    {
+      text: "What frustrates you most right now?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Lack of energy",                w:{ RD:2 } },
+        { label:"Lack of results",               w:{ LI:2 } },
+        { label:"Inconsistency",                 w:{ LI:2, IAG:1 } },
+        { label:"Cravings",                      w:{ BSI:2 } },
+        { label:"Poor sleep",                    w:{ RD:2, NSO:1 } },
+        { label:"Recovery",                      w:{ RD:2 } },
+        { label:"Feeling disconnected from my body", w:{ IAG:2, PS:1 } },
+      ]
+    },
+    {
+      text: "What kind of support do you usually need most?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Accountability",       w:{ LI:1 } },
+        { label:"Structure",            w:{ LI:2 } },
+        { label:"Simplicity",           w:{ IAG:2 } },
+        { label:"Clarity",              w:{ IAG:2 } },
+        { label:"Recovery guidance",    w:{ RD:2 } },
+        { label:"Sustainable systems",  w:{ IAG:1, LI:1 } },
+      ]
+    },
+    // ── GENDER-SPECIFIC ───────────────────────────────────────────
+    ...(isFemale ? [
+      {
+        text: "How does your energy and mood shift across your cycle?",
+        type: "options", tag: "female",
+        options: [
+          { label:"Fairly stable — minimal fluctuation",           w:{} },
+          { label:"Noticeable dips in the luteal phase",           w:{ NSO:1, PS:1 } },
+          { label:"Significant crashes in energy and mood",        w:{ NSO:2, PS:2 } },
+          { label:"My cycle disrupts my performance significantly",w:{ NSO:2, PS:3 } },
+        ]
+      },
+      {
+        text: "How often do you experience symptoms like brain fog, heavy periods, skin issues, or poor recovery that you've started to normalise?",
+        type: "options", tag: "female",
+        options: [
+          { label:"Rarely — I feel physiologically well",          w:{} },
+          { label:"Occasionally — minor, easy to ignore",          w:{ PS:1 } },
+          { label:"Frequently — I've accepted this as normal",     w:{ PS:3, IAG:1 } },
+          { label:"Almost always — it significantly affects quality of life", w:{ PS:3, IAG:2 } },
+        ]
+      },
+    ] : [
+      {
+        text: "How would you describe your physical output versus your recovery quality?",
+        type: "options", tag: "male",
+        options: [
+          { label:"Balanced — I train and recover equally well",   w:{} },
+          { label:"I train hard but recovery is poor",             w:{ RD:3 } },
+          { label:"I push through fatigue regularly",              w:{ NSO:2, RD:2 } },
+          { label:"I've reduced output because recovery is failing",w:{ RD:3, PS:1 } },
+        ]
+      },
+      {
+        text: "How often do you experience symptoms like low drive, mood drops, poor concentration, or feeling 'flat' that you've normalised?",
+        type: "options", tag: "male",
+        options: [
+          { label:"Rarely — I feel energised and sharp",           w:{} },
+          { label:"Occasionally — minor and manageable",           w:{ NSO:1 } },
+          { label:"Frequently — I've accepted this as normal",     w:{ NSO:2, PS:2, IAG:1 } },
+          { label:"Almost always — it's affecting performance significantly", w:{ NSO:3, PS:2, IAG:2 } },
+        ]
+      },
+    ]),
+    {
+      text: "What tends to break first when things get difficult?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Consistency",       w:{ LI:2 } },
+        { label:"Energy",            w:{ RD:2 } },
+        { label:"Sleep",             w:{ RD:2, NSO:1 } },
+        { label:"Motivation",        w:{ LI:1, IAG:1 } },
+        { label:"Recovery",          w:{ RD:2 } },
+        { label:"Nutrition structure",w:{ BSI:2, LI:1 } },
+      ]
+    },
+    {
+      text: "What are you really looking for right now?",
+      type: "options", tag: "shared",
+      options: [
+        { label:"Control",                  w:{ LI:1 } },
+        { label:"Energy",                   w:{ RD:1 } },
+        { label:"Confidence",               w:{ IAG:1 } },
+        { label:"Clarity",                  w:{ IAG:1, NSO:1 } },
+        { label:"Performance",              w:{ NSO:1, RD:1 } },
+        { label:"Sustainability",           w:{ LI:1 } },
+        { label:"Feeling like myself again",w:{ PS:1 } },
+      ]
+    },
+  ];
+  return qs;
+};
+
+// ── ARCHETYPES ─────────────────────────────────────────────────────────────────
+const archetypes = {
+  NSO: {
+    name: "The Overclocked Performer",
+    pattern: "Nervous System Overload",
+    what: "You've developed a high-functioning operating style that allows you to continue performing even as recovery quality, nervous system regulation, and physiological resilience begin drifting. Your system has become extremely efficient at functioning under pressure.\n\nThe challenge: functioning is not the same as recovering.",
+    strengths: ["Adaptable under pressure","Mentally resilient","Capable of high output","Disciplined when engaged"],
+    blindspots: ["Delayed fatigue awareness","Stress-driven performance","Inconsistent recovery quality","Over-reliance on momentum"],
+    nextPhase: ["Synchronised recovery structure","Better fueling rhythm and nutrient timing","Nervous system downregulation practices","Sustainable performance systems — not more intensity"],
+    ctaLine: "Your system likely does not need more intensity. It needs structure built around how it actually recovers.",
+  },
+  RD: {
+    name: "The Under-Recovered Achiever",
+    pattern: "Recovery Debt",
+    what: "You train hard, perform consistently, and push through — but your recovery quality is not matching your output demands. Accumulated fatigue is quietly compounding in the background, often masked by the momentum of performance.\n\nThe challenge: recovery debt collects interest.",
+    strengths: ["Committed to performance","Consistent under pressure","High pain threshold","Disciplined output"],
+    blindspots: ["Recovery mismatch","Accumulated fatigue","Sleep quality underestimated","Output-to-recovery ratio skewed"],
+    nextPhase: ["Structured recovery protocol","Sleep quality optimisation","Nutrition timing for recovery","Workload periodisation"],
+    ctaLine: "Your output is real. Your recovery deficit is equally real — and it's the variable most likely to determine what you're capable of long-term.",
+  },
+  BSI: {
+    name: "The Reactive Eater",
+    pattern: "Blood Sugar & Stress Instability",
+    what: "Your eating behaviour is reactive rather than intentional — driven by cravings, stress responses, and blood sugar fluctuations rather than a structured fueling strategy. This creates a cycle of peaks, crashes, and compensatory eating that directly affects energy, cognition, and body composition.\n\nThe challenge: reactive eating produces reactive results.",
+    strengths: ["Awareness of hunger signals","Motivated by results","Flexible approach","High adaptability"],
+    blindspots: ["Stress-triggered eating","Blood sugar volatility","Inconsistent fueling","Emotional food behaviour"],
+    nextPhase: ["Structured meal timing","Blood sugar stability protocol","Identifying personal craving triggers","Strategic fueling around demands"],
+    ctaLine: "Your cravings are not a willpower problem. They're a physiology signal — and they're solvable with the right structure.",
+  },
+  LI: {
+    name: "The Weekend Resetter",
+    pattern: "Lifestyle Inconsistency",
+    what: "Your week follows a pattern of weekday survival mode followed by weekend recovery attempts — creating a cycle of inconsistency that prevents compounding progress. You're not lacking effort or intention. You're operating without a system that accommodates real life.\n\nThe challenge: inconsistent input produces inconsistent output.",
+    strengths: ["Self-aware","Motivated to change","Strong intention","Capable of high output when conditions align"],
+    blindspots: ["Routine cycling","Weekday-weekend disconnect","Progress reset pattern","Environment dependency"],
+    nextPhase: ["Minimum effective dose strategies for busy periods","Systems that survive imperfect weeks","Habit anchoring and environmental design","Reducing the binary all-or-nothing approach"],
+    ctaLine: "You don't need more motivation. You need a system that works when motivation isn't available.",
+  },
+  PS: {
+    name: "The Silent Inflamer",
+    pattern: "Low-Grade Physiological Stress",
+    what: "Your body is carrying a background load of physiological stress — often expressed as heaviness, puffiness, brain fog, sluggish recovery, and a general sense that things feel harder than they should. These patterns are frequently normalised, making them easy to overlook until they compound significantly.\n\nThe challenge: what you've normalised may not be normal.",
+    strengths: ["High threshold for discomfort","Able to function through symptoms","Self-monitoring awareness","Motivated to understand root causes"],
+    blindspots: ["Symptom normalisation","Inflammation markers unaddressed","Gut-brain connection underestimated","Micronutrient deficiencies possible"],
+    nextPhase: ["Anti-inflammatory nutrition protocol","Gut health assessment","Micronutrient and blood marker evaluation","Identifying dietary and lifestyle inflammation triggers"],
+    ctaLine: "Your symptoms are your body communicating. A proper assessment can determine whether what you're experiencing is dietary, hormonal, inflammatory, or metabolic in origin.",
+  },
+  IAG: {
+    name: "The Disconnected Optimiser",
+    pattern: "Information-Action Gap",
+    what: "You consume health and performance content. You understand, on some level, what should be done. But consistent execution remains elusive — often because the information available is generic, contradictory, or not built around how you actually live and operate.\n\nThe challenge: more information is not what's missing.",
+    strengths: ["High health literacy","Motivated to optimise","Analytical and self-aware","Quick to understand concepts"],
+    blindspots: ["Inconsistent execution","Analysis paralysis","Generic advice doesn't translate","Lack of personalised structure"],
+    nextPhase: ["Personalised — not generic — nutrition and lifestyle systems","Removing decision fatigue from health choices","Accountability structure that fits your operating style","Clear, simplified protocols over complex frameworks"],
+    ctaLine: "You don't need more information. You need a personalised system built specifically around how you think, work, and live.",
+  },
+};
+
+const dimColors = {
+  NSO: '#E05040',
+  RD:  '#E8A838',
+  BSI: '#6AABE8',
+  LI:  '#C060A0',
+  PS:  '#C8F04A',
+  IAG: '#70C090',
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let gender = null;
+let questions = [];
+let answers = {};       // index -> value or array of selected
+let sliderValues = {};  // index -> number
+let scores = { NSO:0, RD:0, BSI:0, LI:0, PS:0, IAG:0 };
+let calibrationSelected = [];
+let currentQ = 0;
+
+// ─── SCREEN ───────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── GENDER ───────────────────────────────────────────────────────────────────
+function selectGender(g) {
+  gender = g;
+  document.getElementById('gcMale').classList.toggle('selected', g === 'male');
+  document.getElementById('gcFemale').classList.toggle('selected', g === 'female');
+  const btn = document.getElementById('btnGenderNext');
+  btn.style.opacity = '1'; btn.style.pointerEvents = 'auto';
+}
+
+// ─── CALIBRATION ──────────────────────────────────────────────────────────────
+(function buildCalibration() {
+  const wrap = document.getElementById('calibrationOptions');
+  calibrationOptions.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'pill-option';
+    div.innerHTML = `<div class="pill-check"></div><div class="pill-text">${opt}</div>`;
+    div.onclick = () => {
+      div.classList.toggle('selected');
+      const idx = calibrationSelected.indexOf(i);
+      if (idx > -1) calibrationSelected.splice(idx, 1);
+      else calibrationSelected.push(i);
+      document.getElementById('btnCalibNext').classList.toggle('active', calibrationSelected.length > 0);
+      if (div.querySelector('.pill-check').children.length === 0 && div.classList.contains('selected')) {
+        div.querySelector('.pill-check').textContent = '✓';
+      } else if (!div.classList.contains('selected')) {
+        div.querySelector('.pill-check').textContent = '';
+      }
+    };
+    wrap.appendChild(div);
+  });
+})();
+
+// ─── START ────────────────────────────────────────────────────────────────────
+function startAssessment() {
+  questions = buildQuestions(gender);
+  answers = {};
+  sliderValues = {};
+  scores = { NSO:0, RD:0, BSI:0, LI:0, PS:0, IAG:0 };
+  currentQ = 0;
+  showScreen('screenQuiz');
+  document.getElementById('progressBar').style.display = 'block';
+  renderQ();
+}
+
+// ─── RENDER QUESTION ──────────────────────────────────────────────────────────
+function renderQ() {
+  const q = questions[currentQ];
+  const total = questions.length;
+  const pct = Math.round((currentQ / total) * 100);
+
+  document.getElementById('progressLabel').textContent = q.section || questions.slice(0, currentQ + 1).filter(x => x.section).slice(-1)[0]?.section || 'Assessment';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  const tagLabel = q.tag === 'male' ? '<span class="q-num-tag male">♂ Male</span>' :
+                   q.tag === 'female' ? '<span class="q-num-tag female">♀ Female</span>' :
+                   q.tag === 'neuro' ? '<span class="q-num-tag neuro">Cognitive</span>' : '';
+
+  let optionsHTML = '';
+  if (q.type === 'options') {
+    optionsHTML = `<div class="options">` +
+      q.options.map((opt, i) =>
+        `<div class="option${answers[currentQ] === i ? ' selected' : ''}" onclick="selectOpt(${i})">
+          <div class="option-indicator"></div>
+          <span class="option-text">${opt.label}</span>
+        </div>`
+      ).join('') + `</div>`;
+  } else if (q.type === 'slider') {
+    const val = sliderValues[currentQ] !== undefined ? sliderValues[currentQ] : 5;
+    optionsHTML = `<div class="slider-wrap">
+      <div class="slider-labels">
+        <span class="slider-label">${q.sliderLeft}</span>
+        <span class="slider-label">${q.sliderRight}</span>
+      </div>
+      <input type="range" min="1" max="10" value="${val}" id="sliderInput"
+        oninput="updateSlider(this.value)" onchange="updateSlider(this.value)">
+      <div class="slider-value" id="sliderVal">${val} <span>/ 10</span></div>
+    </div>`;
+  }
+
+  const insightHTML = `<div class="dynamic-insight" id="dynamicInsight"></div>`;
+  const interjHTML = q.interjection
+    ? `<div class="interjection" style="margin-top:20px;"><p><em>"${q.interjection}"</em></p></div>` : '';
+
+  // Section header if new section
+  const sectionHTML = q.section
+    ? `<div class="section-header">
+        <div class="section-eyebrow">Assessment</div>
+        <div class="section-title">${q.section}</div>
+      </div>` : '';
+
+  const body = document.getElementById('quizBody');
+  body.innerHTML = `
+    ${sectionHTML}
+    <div class="q-card${answers[currentQ] !== undefined || sliderValues[currentQ] !== undefined ? ' answered' : ''}" id="qCard">
+      <div class="q-num">Q${currentQ + 1} / ${total} ${tagLabel}</div>
+      <div class="q-text">${q.text}</div>
+      ${optionsHTML}
+      ${insightHTML}
+    </div>
+    ${interjHTML}
+    <div class="nav-row">
+      <button class="btn-back" onclick="prevQ()" style="visibility:${currentQ === 0 ? 'hidden' : 'visible'}">← Back</button>
+      <button class="btn-next${isAnswered() ? ' active' : ''}" id="btnNext" onclick="nextQ()">
+        ${currentQ === questions.length - 1 ? 'See My Identity →' : 'Next →'}
+      </button>
+    </div>
+  `;
+
+  if (q.type === 'slider') {
+    sliderValues[currentQ] = sliderValues[currentQ] || 5;
+    markAnswered();
+  }
+}
+
+function isAnswered() {
+  const q = questions[currentQ];
+  if (q.type === 'slider') return true;
+  return answers[currentQ] !== undefined;
+}
+
+function selectOpt(i) {
+  answers[currentQ] = i;
+  document.querySelectorAll('.option').forEach((el, idx) => el.classList.toggle('selected', idx === i));
+  document.getElementById('qCard').classList.add('answered');
+  document.getElementById('btnNext').classList.add('active');
+  showInsight();
+}
+
+function updateSlider(v) {
+  sliderValues[currentQ] = parseInt(v);
+  document.getElementById('sliderVal').innerHTML = `${v} <span>/ 10</span>`;
+  markAnswered();
+}
+
+function markAnswered() {
+  document.getElementById('qCard').classList.add('answered');
+  document.getElementById('btnNext').classList.add('active');
+}
+
+function showInsight() {
+  const q = questions[currentQ];
+  const insightEl = document.getElementById('dynamicInsight');
+  if (!insightEl) return;
+  const a = answers[currentQ];
+  if (a === undefined) return;
+  const w = q.options[a].w;
+  let msg = '';
+  const top = Object.entries(w).sort((x,y) => y[1]-x[1])[0];
+  if (!top) return;
+  const insightMap = {
+    NSO: "↑ Output may be overriding recovery in your system.",
+    RD:  "↑ Recovery quality may be the key variable here.",
+    BSI: "↑ Your fueling patterns may be more reactive than strategic.",
+    LI:  "↑ Consistency gaps are often systemic, not motivational.",
+    PS:  "↑ This may be a physiological pattern worth investigating.",
+    IAG: "↑ The gap here is often structure, not knowledge.",
+  };
+  msg = insightMap[top[0]] || '';
+  if (msg) {
+    insightEl.textContent = msg;
+    insightEl.classList.add('visible');
+  }
+}
+
+function nextQ() {
+  if (!isAnswered()) return;
+  applyScore();
+  if (currentQ < questions.length - 1) {
+    currentQ++;
+    renderQ();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    buildResult();
+  }
+}
+
+function prevQ() {
+  if (currentQ > 0) {
+    currentQ--;
+    renderQ();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function applyScore() {
+  const q = questions[currentQ];
+  if (q.type === 'options' && answers[currentQ] !== undefined) {
+    const w = q.options[answers[currentQ]].w;
+    Object.entries(w).forEach(([dim, pts]) => { scores[dim] = (scores[dim] || 0) + pts; });
+  } else if (q.type === 'slider') {
+    const v = sliderValues[currentQ] || 5;
+    const w = q.weights(v);
+    Object.entries(w).forEach(([dim, pts]) => { scores[dim] = (scores[dim] || 0) + pts; });
+  }
+}
+
+// ─── RESULT ───────────────────────────────────────────────────────────────────
+function buildResult() {
+  showScreen('screenResult');
+  document.getElementById('progressBar').style.display = 'none';
+
+  // Sort dims
+  const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  const primaryKey  = sorted[0][0];
+  const secondaryKey = sorted[1][0];
+  const primary   = archetypes[primaryKey];
+  const secondary = archetypes[secondaryKey];
+
+  // Score bars normalised
+  const maxScore = Math.max(...Object.values(scores), 1);
+  const barHTML = sorted.map(([dim, pts]) => {
+    const pct = Math.round((pts / maxScore) * 100);
+    const dimName = DIM[dim];
+    return `<div class="score-bar-row">
+      <div class="score-bar-label">${dimName}</div>
+      <div class="score-bar-track">
+        <div class="score-bar-fill" style="width:0%;background:${dimColors[dim]}" data-w="${pct}%"></div>
+      </div>
+      <div class="score-bar-val">${pct}</div>
+    </div>`;
+  }).join('');
+
+  const nextHTML = primary.nextPhase.map((item, i) =>
+    `<div class="next-item">
+      <div class="next-item-num">0${i+1}</div>
+      <div>${item}</div>
+    </div>`
+  ).join('');
+
+  const strengthsHTML = primary.strengths.map(s => `<div class="trait-item">${s}</div>`).join('');
+  const blindspotsHTML = primary.blindspots.map(s => `<div class="trait-item blind">${s}</div>`).join('');
+
+  const focusCfg = [
+    { label:"Energy",          k:"energy" },
+    { label:"Fat Loss",        k:"fat" },
+    { label:"Performance",     k:"performance" },
+    { label:"Recovery",        k:"recovery" },
+    { label:"Consistency",     k:"consistency" },
+    { label:"Sleep",           k:"sleep" },
+    { label:"Nutrition",       k:"nutrition" },
+  ];
+
+  document.getElementById('resultBody').innerHTML = `
+    <div class="result-opening">
+      <div class="result-eyebrow">Your Performance Identity</div>
+      <div class="result-identity">${primary.name.replace('The ', 'The <em>').replace(/Performer|Achiever|Eater|Resetter|Inflamer|Optimiser/, m => m + '</em>')}</div>
+      <div class="result-pattern">Primary Pattern — ${primary.pattern}</div>
+      <div class="result-secondary">
+        Secondary Pattern &nbsp;·&nbsp; <strong>${secondary.pattern}</strong>
+      </div>
+    </div>
+
+    <div class="result-block">
+      <div class="result-block-label">What's Likely Happening</div>
+      <p>${primary.what.replace(/\n/g, '<br><br>')}</p>
+    </div>
+
+    <div class="result-block">
+      <div class="result-block-label">Your Pattern Breakdown</div>
+      <div class="score-bars">${barHTML}</div>
+    </div>
+
+    <div class="result-block">
+      <div class="result-block-label">Your Strengths</div>
+      <div class="trait-grid">${strengthsHTML}</div>
+    </div>
+
+    <div class="result-block">
+      <div class="result-block-label">Your Blindspots</div>
+      <div class="trait-grid">${blindspotsHTML}</div>
+    </div>
+
+    <div class="result-block">
+      <div class="result-block-label">Your Next Phase</div>
+      <div class="next-list">${nextHTML}</div>
+    </div>
+
+    <div class="waitlist-block" id="waitlistBlock">
+      <div class="waitlist-eyebrow">Join the Waitlist</div>
+      <div class="waitlist-title">Invictus Nutrition</div>
+      <div class="waitlist-sub">Personalised nutrition and lifestyle systems designed around how your body actually operates — not a generic plan.<br><br>${primary.ctaLine}</div>
+
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:12px;">What would you most like help with?</div>
+      <div class="focus-options" id="focusChips">
+        ${focusCfg.map(f => `<div class="focus-chip" onclick="toggleChip(this,'${f.k}')">${f.label}</div>`).join('')}
+      </div>
+
+      <div class="form-grid" id="waitlistForm">
+        <div class="form-field">
+          <label class="form-label">Name</label>
+          <input class="form-input" id="wName" type="text" placeholder="Your name">
+        </div>
+        <div class="form-field">
+          <label class="form-label">City</label>
+          <input class="form-input" id="wCity" type="text" placeholder="Your city">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Email</label>
+          <input class="form-input" id="wEmail" type="email" placeholder="your@email.com">
+        </div>
+        <div class="form-field">
+          <label class="form-label">WhatsApp</label>
+          <input class="form-input" id="wPhone" type="tel" placeholder="+91 XXXXX XXXXX">
+        </div>
+      </div>
+      <button class="btn-waitlist" onclick="submitWaitlist()">Join the Invictus Waitlist →</button>
+
+      <div class="waitlist-success" id="waitlistSuccess">
+        <div class="check">✦</div>
+        <h3>You're on the list.</h3>
+        <p>We'll be in touch with next steps tailored to your Performance Identity.<br>In the meantime — trust the pattern you just identified.</p>
+      </div>
+    </div>
+  `;
+
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.score-bar-fill').forEach(el => {
+      el.style.width = el.dataset.w;
+    });
+  }, 400);
+
+  // Confetti for green archetype
+  if (primaryKey === 'NSO' || primaryKey === 'RD') launchParticles();
+}
+
+let focusSelected = [];
+function toggleChip(el, k) {
+  el.classList.toggle('selected');
+  const idx = focusSelected.indexOf(k);
+  if (idx > -1) focusSelected.splice(idx, 1);
+  else focusSelected.push(k);
+}
+
+function submitWaitlist() {
+  const name  = document.getElementById('wName').value.trim();
+  const email = document.getElementById('wEmail').value.trim();
+  if (!name || !email) {
+    document.getElementById('wName').style.borderColor = name ? '' : 'var(--danger)';
+    document.getElementById('wEmail').style.borderColor = email ? '' : 'var(--danger)';
+    return;
+  }
+  document.getElementById('waitlistForm').style.display = 'none';
+  document.getElementById('focusChips').style.display = 'none';
+  document.querySelector('.btn-waitlist').style.display = 'none';
+  document.getElementById('waitlistSuccess').style.display = 'block';
+  launchParticles();
+}
+
+function launchParticles() {
+  const colors = ['#C8F04A','#E8A838','#FFFFFF','#E05040'];
+  for (let i = 0; i < 50; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.style.cssText = `position:fixed;left:${Math.random()*100}vw;top:-10px;width:${4+Math.random()*6}px;height:${4+Math.random()*6}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()>.5?'50%':'1px'};pointer-events:none;z-index:999;animation:confettiFall ${1.5+Math.random()*2}s linear forwards;`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }, i * 40);
+  }
+}
+</script>
+<style>
+@keyframes confettiFall {
+  0%   { transform:translateY(-20px) rotate(0deg); opacity:1; }
+  100% { transform:translateY(100vh) rotate(540deg); opacity:0; }
+}
+</style>
+</body>
+</html>
